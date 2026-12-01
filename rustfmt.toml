@@ -1,0 +1,25 @@
+# Formatting rules for `cargo fmt`.
+# Only stable options are used so formatting is identical on any toolchain.
+
+edition = "2024"
+style_edition = "2024"
+
+max_width = 100
+hard_tabs = false
+tab_spaces = 4
+newline_style = "Unix"
+
+# Imports & modules
+reorder_imports = true
+reorder_modules = true
+
+# Prefer the concise forms
+use_field_init_shorthand = true
+use_try_shorthand = true
+
+# Nightly-only options worth enabling if you format with `cargo +nightly fmt`:
+# imports_granularity = "Crate"
+# group_imports = "StdExternalCrate"
+# wrap_comments = true
+# comment_width = 100
+# format_code_in_doc_comments = true

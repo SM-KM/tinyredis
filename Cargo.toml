@@ -1,0 +1,20 @@
+[package]
+name = "tinyredis"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A tiny Redis-like key-value store served over gRPC"
+license = "MIT"
+publish = false
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+prost = "0.14"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time", "net"] }
+tokio-stream = { version = "0.1", features = ["net"] }
+tonic = "0.14"
+tonic-prost = "0.14"
+tonic-reflection = "0.14"
+
+[build-dependencies]
+tonic-prost-build = "0.14"
