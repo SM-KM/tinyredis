@@ -1,0 +1,144 @@
+// tinyredis: a tiny Redis-like key-value store served over gRPC.
+//
+// This file is the wire contract between `tinyredis-server` and its clients.
+// Rust types are generated from it at build time by `build.rs`.
+
+syntax = "proto3";
+
+package tinyredis.v1;
+
+// KeyValue is a single-node, in-memory key-value store.
+//
+// Keys are UTF-8 strings, values are opaque bytes. Every mutation (Set or
+// Delete) bumps a store-wide revision counter; that revision is reported as
+// `version` in responses and watch events. Revisions start at 1 and strictly
+// increase, so a larger version always means a later change.
+//
+// Validation rules shared by every RPC (including Watch); a violation is
+// reported as INVALID_ARGUMENT:
+// - the key must not be empty;
+// - the key must be at most 1024 bytes long;
+// - the value (where present) must be at most 1 MiB (1048576 bytes).
+//
+// Clients may attach a gRPC deadline to any call. If the server cannot answer
+// before it expires the call fails with DEADLINE_EXCEEDED.
+service KeyValue {
+  // Get returns the current value of a key and the revision that wrote it.
+  //
+  // Errors:
+  // - INVALID_ARGUMENT: the key is empty or longer than 1024 bytes.
+  // - NOT_FOUND: the key does not exist.
+  // - DEADLINE_EXCEEDED: the client deadline expired before a response.
+  rpc Get(GetRequest) returns (GetResponse);
+
+  // Set creates or overwrites a key and returns the new revision, plus the
+  // value that was overwritten, if any.
+  //
+  // Errors:
+  // - INVALID_ARGUMENT: the key is empty or longer than 1024 bytes, or the value exceeds 1 MiB.
+  // - DEADLINE_EXCEEDED: the client deadline expired before a response.
+  rpc Set(SetRequest) returns (SetResponse);
+
+  // Delete removes a key and returns the value it held.
+  //
+  // Errors:
+  // - INVALID_ARGUMENT: the key is empty or longer than 1024 bytes.
+  // - NOT_FOUND: the key does not exist.
+  // - DEADLINE_EXCEEDED: the client deadline expired before a response.
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+
+  // Watch streams every change to a single key, starting from the moment the
+  // call is accepted. Changes to other keys are not sent.
+  //
+  // Taking the initial snapshot and subscribing to changes happen atomically,
+  // so no change is missed or duplicated between the two. When
+  // `send_initial` is set and the key exists, the first event is a PUT
+  // carrying the current value and version.
+  //
+  // The stream stays open until the client cancels it or the server ends it.
+  //
+  // Errors:
+  // - INVALID_ARGUMENT: the key is empty or longer than 1024 bytes.
+  // - UNAVAILABLE: the server is shutting down.
+  // - ABORTED: the watcher fell too far behind and events were dropped.
+  //
+  // After ABORTED the client should re-read the key and start a new Watch.
+  rpc Watch(WatchRequest) returns (stream WatchEvent);
+}
+
+// Request for KeyValue.Get.
+message GetRequest {
+  // Key to read. Must be 1 to 1024 bytes long.
+  string key = 1;
+}
+
+// Response for KeyValue.Get.
+message GetResponse {
+  // Current value stored under the key.
+  bytes value = 1;
+  // Revision of the mutation that last wrote this key.
+  uint64 version = 2;
+}
+
+// Request for KeyValue.Set.
+message SetRequest {
+  // Key to write. Must be 1 to 1024 bytes long.
+  string key = 1;
+  // Value to store. May be empty; must be at most 1 MiB.
+  bytes value = 2;
+}
+
+// Response for KeyValue.Set.
+message SetResponse {
+  // Revision assigned to this write.
+  uint64 version = 1;
+  // Value the key held before this write, or unset if the key was new.
+  // Declared `optional` so "no previous value" is distinguishable from
+  // "previous value was empty".
+  optional bytes previous = 2;
+}
+
+// Request for KeyValue.Delete.
+message DeleteRequest {
+  // Key to remove. Must be 1 to 1024 bytes long.
+  string key = 1;
+}
+
+// Response for KeyValue.Delete.
+message DeleteResponse {
+  // Value the key held before it was deleted.
+  bytes value = 1;
+  // Revision assigned to this delete.
+  uint64 version = 2;
+}
+
+// Request for KeyValue.Watch.
+message WatchRequest {
+  // Key to watch. Must be 1 to 1024 bytes long.
+  string key = 1;
+  // If true and the key exists, the stream starts with a PUT event carrying
+  // the current value, so the client does not need a separate Get.
+  bool send_initial = 2;
+}
+
+// Kind of change reported by a WatchEvent.
+enum EventType {
+  // Default value; never sent by the server.
+  EVENT_TYPE_UNSPECIFIED = 0;
+  // The key was created or overwritten (or this is the initial snapshot).
+  EVENT_TYPE_PUT = 1;
+  // The key was deleted.
+  EVENT_TYPE_DELETE = 2;
+}
+
+// A single change to a watched key.
+message WatchEvent {
+  // What happened to the key.
+  EventType type = 1;
+  // The key that changed (always the watched key).
+  string key = 2;
+  // For PUT, the new value. For DELETE, the value that was removed.
+  bytes value = 3;
+  // Revision of the change.
+  uint64 version = 4;
+}
