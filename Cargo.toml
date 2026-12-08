@@ -18,3 +18,7 @@ tonic-reflection = "0.14"
 
 [build-dependencies]
 tonic-prost-build = "0.14"
+
+[[bin]]
+name = "tinyredis-server"
+path = "src/bin/server.rs"

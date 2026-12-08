@@ -13,5 +13,6 @@ pub mod pb {
         tonic::include_file_descriptor_set!("tinyredis_descriptor");
 }
 
+pub mod server;
 pub mod service;
 pub mod store;
