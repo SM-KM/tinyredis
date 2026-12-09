@@ -22,3 +22,7 @@ tonic-prost-build = "0.14"
 [[bin]]
 name = "tinyredis-server"
 path = "src/bin/server.rs"
+
+[[bin]]
+name = "tinyredis-cli"
+path = "src/bin/cli.rs"
