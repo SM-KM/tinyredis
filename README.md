@@ -4,20 +4,6 @@ A tiny, single-node, in-memory Redis-like key-value store in Rust served over gR
 
 Keys are UTF-8 strings (1–1024 bytes) and values are opaque byte slices (up to 1 MiB). Every mutation (`Set` or `Delete` of an existing key) increments a store-wide monotonic `version` counter starting at `1`.
 
-## Architecture & Layout
-
-| Path | Role |
-|---|---|
-| `proto/tinyredis/v1/kv.proto` | Wire contract for `tinyredis.v1.KeyValue` (`Get`, `Set`, `Delete`, `Watch`) |
-| `build.rs` | `tonic-prost-build` codegen for Rust types, client/server traits, and `tinyredis_descriptor.bin` |
-| `src/lib.rs` | Re-exports generated protobuf types (`pb`) alongside `store`, `service`, and `server` |
-| `src/store.rs` | Transport-agnostic in-memory `Store` (`Mutex<Inner>` + global `tokio::sync::broadcast` channel) |
-| `src/service.rs` | `KvService` implementing `KeyValue`: validation, status mapping, `Watch` streaming, and deadline enforcement |
-| `src/server.rs` | `serve()` wiring `Store`, `KvService`, gRPC v1 reflection, and graceful shutdown |
-| `src/bin/server.rs` | `tinyredis-server` binary |
-| `src/bin/cli.rs` | `tinyredis-cli` binary |
-| `tests/grpc.rs` | End-to-end TCP integration tests against `tinyredis::server::serve` |
-
 ## Quickstart
 
 Requires Rust 1.85+ and `protoc` (for `tonic-prost-build`).
